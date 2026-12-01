@@ -27,13 +27,12 @@ class TransformerGeocodeToCoordinates:
             (Rijksdriehoek or GPS).
         """
 
-        self.mapservices_url = config["mapservices_url"]
         self.geocode = geocode_column
         self.geocode_km = geocode_km_column
         if coordinate_system == "Rijksdriehoek":
-            self.coordinates = "coordinatesRD"
+            self.mapservices_url = config["geocode_to_xy_rd_url"]
         elif coordinate_system == "GPS":
-            self.coordinates = "coordinatesWGS"
+            self.mapservices_url = config["geocode_to_xy_wgs_url"]
         else:
             raise ValueError("coordinate_system is unknown")
 
@@ -111,29 +110,24 @@ class TransformerGeocodeToCoordinates:
         dict
             Dictionary formatted for the API request.
         """
-        km_list_grouped_per_geocode = (
-            input_df.groupby(self.geocode)[self.geocode_km]
-            .apply(lambda x: list(set(x)))
-            .reset_index()
-        )
-
-        def make_feature_dict(row):
-            return {
-                "geocode": row[self.geocode],
-                "geometry": {
-                    "type": "Point",
-                    "coordinatesRD": [0, 0],
-                    "coordinatesWGS": [0, 0],
+        unique_points = input_df[
+            [self.geocode, self.geocode_km]
+        ].drop_duplicates()
+        features = [
+            {
+                "geometry": {"type": "Point", "coordinates": [0, 0]},
+                "properties": {
+                    "GEOCODE": str(row[self.geocode]).zfill(3),
+                    "KM_GEOCODE": row[self.geocode_km],
                 },
-                "properties": {"punten": row[self.geocode_km]},
             }
+            for _, row in unique_points.iterrows()
+        ]
 
         return {
             "name": "JSONFeature",
             "type": "GeocodePunten",
-            "features": list(
-                km_list_grouped_per_geocode.apply(make_feature_dict, axis=1)
-            ),
+            "features": features,
         }
 
     def _transform_xy_json_to_df(self, api_response_json):
@@ -151,29 +145,31 @@ class TransformerGeocodeToCoordinates:
         pandas.DataFrame
             DataFrame containing geocode and x, y coordinate information.
         """
-        features_series = pd.Series(api_response_json["features"])
-        geocode_series = features_series.apply(
-            lambda dictionary: dictionary["geocode"]
-        )
-        geocode_km_series = features_series.apply(
-            lambda dictionary: dictionary["properties"]["punten"][0]
-        )
+        rows = []
+        for feature in api_response_json.get("features", []):
+            properties = feature.get("properties", {})
+            if properties.get("foutmelding"):
+                raise ValueError(
+                    "ProRail geocoding API returned an error: "
+                    f"{properties['foutmelding']}"
+                )
 
-        x_series = features_series.apply(
-            lambda dictionary: dictionary["geometry"][self.coordinates][0]
-        )
-        x_series = x_series.astype(float)
+            geometry = feature.get("geometry")
+            if not geometry or len(geometry.get("coordinates", [])) != 2:
+                raise ValueError(
+                    "ProRail geocoding API response has no valid coordinates."
+                )
 
-        y_series = features_series.apply(
-            lambda dictionary: dictionary["geometry"][self.coordinates][1]
-        )
-        y_series = y_series.astype(float)
+            coordinates = geometry["coordinates"]
+            rows.append(
+                {
+                    self.geocode: properties["GEOCODE"],
+                    self.geocode_km: properties["KM_GEOCODE"],
+                    "x": float(coordinates[0]),
+                    "y": float(coordinates[1]),
+                }
+            )
 
         return pd.DataFrame(
-            {
-                self.geocode: geocode_series,
-                self.geocode_km: geocode_km_series,
-                "x": x_series,
-                "y": y_series,
-            }
+            rows, columns=[self.geocode, self.geocode_km, "x", "y"]
         )

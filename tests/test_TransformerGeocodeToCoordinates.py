@@ -26,22 +26,26 @@ class Test:
             "type": "GeocodePunten",
             "features": [
                 {
-                    "geocode": "009",
-                    "geometry": {
-                        "type": "Point",
-                        "coordinatesRD": [0, 0],
-                        "coordinatesWGS": [0, 0],
-                    },
-                    "properties": {"punten": [115.183, 115.208]},
+                    "geometry": {"type": "Point", "coordinates": [0, 0]},
+                    "properties": {"GEOCODE": "112", "KM_GEOCODE": 77.0},
                 },
                 {
-                    "geocode": "112",
-                    "geometry": {
-                        "type": "Point",
-                        "coordinatesRD": [0, 0],
-                        "coordinatesWGS": [0, 0],
+                    "geometry": {"type": "Point", "coordinates": [0, 0]},
+                    "properties": {"GEOCODE": "112", "KM_GEOCODE": 76.0},
+                },
+                {
+                    "geometry": {"type": "Point", "coordinates": [0, 0]},
+                    "properties": {
+                        "GEOCODE": "009",
+                        "KM_GEOCODE": 115.208,
                     },
-                    "properties": {"punten": [76.0, 77.0]},
+                },
+                {
+                    "geometry": {"type": "Point", "coordinates": [0, 0]},
+                    "properties": {
+                        "GEOCODE": "009",
+                        "KM_GEOCODE": 115.183,
+                    },
                 },
             ],
         }
@@ -57,19 +61,16 @@ class Test:
         input_json = {
             "features": [
                 {
-                    "geocode": "A",
-                    "properties": {"punten": [123]},
-                    "geometry": {"coordinatesRD": ["2.0", "3.1"]},
+                    "properties": {"GEOCODE": "A", "KM_GEOCODE": 123},
+                    "geometry": {"coordinates": ["2.0", "3.1"]},
                 },
                 {
-                    "geocode": "A",
-                    "properties": {"punten": [456]},
-                    "geometry": {"coordinatesRD": ["13.0", "10.1"]},
+                    "properties": {"GEOCODE": "A", "KM_GEOCODE": 456},
+                    "geometry": {"coordinates": ["13.0", "10.1"]},
                 },
                 {
-                    "geocode": "B",
-                    "properties": {"punten": [333]},
-                    "geometry": {"coordinatesRD": ["5.0", "333.1"]},
+                    "properties": {"GEOCODE": "B", "KM_GEOCODE": 333},
+                    "geometry": {"coordinates": ["5.0", "333.1"]},
                 },
             ]
         }
@@ -96,9 +97,8 @@ class Test:
         input_json = {
             "features": [
                 {
-                    "geocode": "A",
-                    "properties": {"punten": [123]},
-                    "geometry": {"coordinatesWGS": ["2.0", "3.1"]},
+                    "properties": {"GEOCODE": "A", "KM_GEOCODE": 123},
+                    "geometry": {"coordinates": ["2.0", "3.1"]},
                 }
             ]
         }

@@ -8,7 +8,8 @@ crs: "epsg:28992"
 spoor_url: "https://mapservices.prorail.nl/arcgis/rest/services/Geleidingssysteem_007/FeatureServer/13/"
 wisselkruisingbeen_url: "https://mapservices.prorail.nl/arcgis/rest/services/Geleidingssysteem_007/FeatureServer/12/"
 xy_to_geocode_url: "https://mapservices.prorail.nl/geocoderen/api_v2.ashx/GEO_PuntXY_naar_GEOCODE_en_KM_RD"
-mapservices_url: 'https://mapservices.prorail.nl/geocoderen/api_v2.ashx/GetXY_GeocodePunten_v2'
+geocode_to_xy_wgs_url: 'https://mapservices.prorail.nl/geocoderen/api_v3.ashx/GeocodePunten_naar_XY_WGS84'
+geocode_to_xy_rd_url: 'https://mapservices.prorail.nl/geocoderen/api_v3.ashx/GeocodePunten_naar_XY_RD'
 
 spoordata_columns: ['SPOOR_ID', 'SPOOR_PUIC', 'PRORAIL_GEBIED', 'GEOCODE_NR',
                     'GEOSUBCODE', 'KM_GEOCODE_TOT',
