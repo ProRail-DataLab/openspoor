@@ -790,20 +790,20 @@ class Test:
                 "geocode_km": [77, 76, 77, 115.208, 115.183, 115.208],
                 "some_data": ["a", "b", "c", "d", "e", "f"],
                 "x": [
-                    86494.936,
-                    86193.091,
-                    86494.936,
-                    203621.562,
-                    203642.514,
-                    203621.562,
-                ],
-                "y": [
                     439781.070,
                     440735.689,
                     439781.070,
                     534204.614,
                     534190.950,
                     534204.614,
+                ],
+                "y": [
+                    86494.936,
+                    86193.091,
+                    86494.936,
+                    203621.562,
+                    203642.514,
+                    203621.562,
                 ],
             },
             index=pd.Series([66, 11, 55, 44, 33, 22], name="Indexname"),
@@ -845,11 +845,27 @@ class Test:
         )
         pd.testing.assert_frame_equal(output, expected_output)
 
-    def test_acceptance_query_functionality(self):
-        data = MapServicesQuery(
-            url="http://mapservices.prorail.nl/"
-            + "arcgis/rest/services/Kadastraal_004/MapServer/5"
+    def test_acceptance_query_functionality(self, monkeypatch):
+        def mock_get_json(self, request_type, url, body=None):
+            if "returnCountOnly=True" in url:
+                return {"count": 1}
+            return {
+                "features": [
+                    {
+                        "properties": {
+                            "KADSLEUTEL": "ANM00G3774",
+                            "GEMEENTE": "Arnemuiden",
+                        },
+                        "geometry": None,
+                    }
+                ]
+            }
+
+        monkeypatch.setattr(
+            "openspoor.utils.safe_requests.SafeRequest.get_json",
+            mock_get_json,
         )
+        data = MapServicesQuery(url="https://example.test/MapServer/5")
         query_dict = {
             "KADSLEUTEL": ["ANM00G3774", "ANM00G3775", "ANM00H483"],
             "KADGEM": ["ANM00"],

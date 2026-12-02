@@ -91,7 +91,7 @@ class TransformerGeocodeToCoordinates:
         input_json = self._make_json_for_geocode_to_xy_api(input_df)
 
         response_json = SafeRequest().get_json(
-            "GET", self.mapservices_url, input_json
+            "POST", self.mapservices_url, input_json
         )
         return self._transform_xy_json_to_df(response_json)
 
@@ -165,8 +165,8 @@ class TransformerGeocodeToCoordinates:
                 {
                     self.geocode: properties["GEOCODE"],
                     self.geocode_km: properties["KM_GEOCODE"],
-                    "x": float(coordinates[0]),
-                    "y": float(coordinates[1]),
+                    "x": float(coordinates[1]),
+                    "y": float(coordinates[0]),
                 }
             )
 
