@@ -790,20 +790,20 @@ class Test:
                 "geocode_km": [77, 76, 77, 115.208, 115.183, 115.208],
                 "some_data": ["a", "b", "c", "d", "e", "f"],
                 "x": [
-                    86494.936,
-                    86193.091,
-                    86494.936,
-                    203621.562,
-                    203642.514,
-                    203621.562,
-                ],
-                "y": [
                     439781.070,
                     440735.689,
                     439781.070,
                     534204.614,
                     534190.950,
                     534204.614,
+                ],
+                "y": [
+                    86494.936,
+                    86193.091,
+                    86494.936,
+                    203621.562,
+                    203642.514,
+                    203621.562,
                 ],
             },
             index=pd.Series([66, 11, 55, 44, 33, 22], name="Indexname"),
@@ -847,17 +847,17 @@ class Test:
 
     def test_acceptance_query_functionality(self):
         data = MapServicesQuery(
-            url="http://mapservices.prorail.nl/"
-            + "arcgis/rest/services/Kadastraal_004/MapServer/5"
+            url="https://mapservices.prorail.nl/"
+            + "arcgis/rest/services/Kadastraal_005/MapServer/5"
         )
         query_dict = {
-            "KADSLEUTEL": ["ANM00G3774", "ANM00G3775", "ANM00H483"],
-            "KADGEM": ["ANM00"],
+            "PERCEELSAANDUIDING": ["ANM00G3774", "ANM00G3775", "ANM00H483"],
+            "KADASTRALE_GEMEENTE": ["Arnemuiden"],
         }
 
         output = data._load_all_features_to_gdf(dict_query=query_dict)
 
-        assert (
-            output["KADSLEUTEL"][0]
-            in ["ANM00G3774", "ANM00G3775", "ANM00H483"]
-        ) & (output["GEMEENTE"][0] == "Arnemuiden")
+        assert set(output["PERCEELSAANDUIDING"]) == set(
+            query_dict["PERCEELSAANDUIDING"]
+        )
+        assert set(output["KADASTRALE_GEMEENTE"]) == {"Arnemuiden"}

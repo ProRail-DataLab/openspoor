@@ -26,27 +26,55 @@ class Test:
             "type": "GeocodePunten",
             "features": [
                 {
-                    "geocode": "009",
-                    "geometry": {
-                        "type": "Point",
-                        "coordinatesRD": [0, 0],
-                        "coordinatesWGS": [0, 0],
-                    },
-                    "properties": {"punten": [115.183, 115.208]},
+                    "geometry": {"type": "Point", "coordinates": [0, 0]},
+                    "properties": {"GEOCODE": "112", "KM_GEOCODE": 77.0},
                 },
                 {
-                    "geocode": "112",
-                    "geometry": {
-                        "type": "Point",
-                        "coordinatesRD": [0, 0],
-                        "coordinatesWGS": [0, 0],
+                    "geometry": {"type": "Point", "coordinates": [0, 0]},
+                    "properties": {"GEOCODE": "112", "KM_GEOCODE": 76.0},
+                },
+                {
+                    "geometry": {"type": "Point", "coordinates": [0, 0]},
+                    "properties": {
+                        "GEOCODE": "009",
+                        "KM_GEOCODE": 115.208,
                     },
-                    "properties": {"punten": [76.0, 77.0]},
+                },
+                {
+                    "geometry": {"type": "Point", "coordinates": [0, 0]},
+                    "properties": {
+                        "GEOCODE": "009",
+                        "KM_GEOCODE": 115.183,
+                    },
                 },
             ],
         }
 
         assert result_json == expected_json
+
+    def test_geocode_naar_xy_uses_post_for_request_body(self, monkeypatch):
+        geocode_transformer = TransformerGeocodeToCoordinates(
+            geocode_column="Geocode",
+            geocode_km_column="geocode_km",
+            coordinate_system="Rijksdriehoek",
+        )
+        input_data = pd.DataFrame({"Geocode": ["112"], "geocode_km": [77]})
+        request = {}
+
+        def mock_get_json(self, request_type, url, body=None):
+            request["method"] = request_type
+            request["body"] = body
+            return {"features": []}
+
+        monkeypatch.setattr(
+            "openspoor.utils.safe_requests.SafeRequest.get_json",
+            mock_get_json,
+        )
+
+        geocode_transformer._geocode_naar_xy(input_data)
+
+        assert request["method"] == "POST"
+        assert request["body"]["type"] == "GeocodePunten"
 
     def test_transform_xy_json_to_df_rd_sample(self):
         geocode_transformer = TransformerGeocodeToCoordinates(
@@ -57,19 +85,16 @@ class Test:
         input_json = {
             "features": [
                 {
-                    "geocode": "A",
-                    "properties": {"punten": [123]},
-                    "geometry": {"coordinatesRD": ["2.0", "3.1"]},
+                    "properties": {"GEOCODE": "A", "KM_GEOCODE": 123},
+                    "geometry": {"coordinates": ["2.0", "3.1"]},
                 },
                 {
-                    "geocode": "A",
-                    "properties": {"punten": [456]},
-                    "geometry": {"coordinatesRD": ["13.0", "10.1"]},
+                    "properties": {"GEOCODE": "A", "KM_GEOCODE": 456},
+                    "geometry": {"coordinates": ["13.0", "10.1"]},
                 },
                 {
-                    "geocode": "B",
-                    "properties": {"punten": [333]},
-                    "geometry": {"coordinatesRD": ["5.0", "333.1"]},
+                    "properties": {"GEOCODE": "B", "KM_GEOCODE": 333},
+                    "geometry": {"coordinates": ["5.0", "333.1"]},
                 },
             ]
         }
@@ -80,8 +105,8 @@ class Test:
             {
                 "Geocode": ["A", "A", "B"],
                 "geocode_km": [123, 456, 333],
-                "x": [2.0, 13.0, 5.0],
-                "y": [3.1, 10.1, 333.1],
+                "x": [3.1, 10.1, 333.1],
+                "y": [2.0, 13.0, 5.0],
             }
         )
 
@@ -96,9 +121,8 @@ class Test:
         input_json = {
             "features": [
                 {
-                    "geocode": "A",
-                    "properties": {"punten": [123]},
-                    "geometry": {"coordinatesWGS": ["2.0", "3.1"]},
+                    "properties": {"GEOCODE": "A", "KM_GEOCODE": 123},
+                    "geometry": {"coordinates": ["2.0", "3.1"]},
                 }
             ]
         }
@@ -106,7 +130,7 @@ class Test:
         output_df = geocode_transformer._transform_xy_json_to_df(input_json)
 
         expected_df = pd.DataFrame(
-            {"Geocode": ["A"], "geocode_km": [123], "x": [2.0], "y": [3.1]}
+            {"Geocode": ["A"], "geocode_km": [123], "x": [3.1], "y": [2.0]}
         )
 
         pd.testing.assert_frame_equal(output_df, expected_df)

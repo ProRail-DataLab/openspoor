@@ -12,14 +12,12 @@ repos:
     rev: 5.12.0
     hooks:
       - id: isort
-        language_version: python3.11
         args: ["--profile", "black", "--line-length=79"]
 
   - repo: https://github.com/psf/black
     rev: 25.1.0
     hooks:
       - id: black
-        language_version: python3.11
         args: ["--line-length", "79"]
 
   - repo: https://github.com/myint/autoflake
@@ -43,7 +41,7 @@ repos:
         args: [--python-version=3.11]
         additional_dependencies: [pydantic, pytest]
         verbose: true
-        exclude: '^demo_notebook|^pyproject.toml|^uv.lock|^.pre-commit-config.yaml|^.gitignore|^data|^.venv|README.md|trackmap.py|tests|requirements.txt|.github|config.yaml|LICENSE|CODEOWNERS'
+        exclude: '^demo_notebook|^pyproject.toml|^uv.lock|^.pre-commit-config.yaml|^.gitignore|^data|^.venv|README.md|trackmap.py|tests|requirements.txt|.github|config.yaml|LICENSE|CODEOWNERS|^openspoor/\.git_keep$|^openspoor/py\.typed$'
 
   - repo: local
     hooks:

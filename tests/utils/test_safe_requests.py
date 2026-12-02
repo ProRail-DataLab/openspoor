@@ -29,32 +29,6 @@ def count_url():
 
 
 @pytest.fixture
-def input_json():
-    return {
-        "features": [
-            {
-                "geometry": {
-                    "coordinates": [112734.526, 480849.498],
-                    "type": "Point",
-                },
-                "properties": {"FID": "0"},
-                "type": "Feature",
-            }
-        ],
-        "name": "RD_Coordinaten",
-        "type": "FeatureCollection",
-    }
-
-
-@pytest.fixture
-def geocode_to_xy_url():
-    return (
-        "https://mapservices.prorail.nl/"
-        + "geocoderen/api_v2.ashx/GEO_PuntXY_naar_GEOCODE_en_KM_RD"
-    )
-
-
-@pytest.fixture
 def base_safe_requests():
     return safe_requests.SafeRequest(max_retry=3, time_between=0.5)
 
@@ -75,8 +49,28 @@ def test_get_json_success(base_safe_requests, count_url):
     assert isinstance(base_safe_requests.get_json("GET", count_url), dict)
 
 
-def test_post_json_success(base_safe_requests, geocode_to_xy_url, input_json):
-    assert isinstance(
-        base_safe_requests.get_json("POST", geocode_to_xy_url, input_json),
-        dict,
+def test_post_json_success(base_safe_requests):
+    request = {}
+
+    class MockResponse:
+        status = 200
+        data = b'{"success": true}'
+
+    class MockPool:
+        def request_encode_body(self, request_type, url, body=None):
+            request.update({"method": request_type, "url": url, "body": body})
+            return MockResponse()
+
+    base_safe_requests.pool = MockPool()
+    base_safe_requests.time_between = 0
+
+    result = base_safe_requests.get_json(
+        "POST", "https://example.test/endpoint", {"item": "value"}
     )
+
+    assert result == {"success": True}
+    assert request == {
+        "method": "POST",
+        "url": "https://example.test/endpoint",
+        "body": '{"item": "value"}',
+    }
