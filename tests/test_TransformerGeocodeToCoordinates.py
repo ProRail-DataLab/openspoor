@@ -76,6 +76,54 @@ class Test:
         assert request["method"] == "POST"
         assert request["body"]["type"] == "GeocodePunten"
 
+    def test_transform_skips_unprojectable_geocodes(self, monkeypatch):
+        geocode_transformer = TransformerGeocodeToCoordinates(
+            geocode_column="Geocode",
+            geocode_km_column="geocode_km",
+            coordinate_system="Rijksdriehoek",
+        )
+        api_response = {
+            "features": [
+                {
+                    "properties": {
+                        "GEOCODE": "103",
+                        "KM_GEOCODE": 17.845,
+                        "foutmelding": (
+                            "Kan feature met GEOCODE = 103 en KM_GEOCODE = "
+                            "17.845 niet projecteren op de Spoorbaanhartlijn."
+                        ),
+                    },
+                    "geometry": None,
+                },
+                {
+                    "properties": {"GEOCODE": "112", "KM_GEOCODE": 77.0},
+                    "geometry": {"coordinates": [52.0, 4.0]},
+                },
+            ]
+        }
+
+        monkeypatch.setattr(
+            "openspoor.utils.safe_requests.SafeRequest.get_json",
+            lambda *args, **kwargs: api_response,
+        )
+        input_data = pd.DataFrame(
+            {"Geocode": ["103", "112"], "geocode_km": [17.845, 77]},
+            index=[10, 20],
+        )
+
+        output = geocode_transformer.transform(input_data)
+
+        expected = pd.DataFrame(
+            {
+                "Geocode": ["112"],
+                "geocode_km": [77.0],
+                "x": [4.0],
+                "y": [52.0],
+            },
+            index=[20],
+        )
+        pd.testing.assert_frame_equal(output, expected)
+
     def test_transform_xy_json_to_df_rd_sample(self):
         geocode_transformer = TransformerGeocodeToCoordinates(
             geocode_column="Geocode",

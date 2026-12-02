@@ -1,4 +1,5 @@
 import pandas as pd
+from loguru import logger
 
 from ..utils.common import read_config
 from ..utils.safe_requests import SafeRequest
@@ -61,7 +62,8 @@ class TransformerGeocodeToCoordinates:
         Returns
         -------
         pandas.DataFrame
-            DataFrame with added x and y coordinate columns.
+            DataFrame with added x and y coordinate columns. Rows that the
+            ProRail API cannot project are omitted.
         """
         # These steps preserve the original types of the dataframe
         original_index = df.index
@@ -76,7 +78,7 @@ class TransformerGeocodeToCoordinates:
 
         df_with_xy.index = original_index
         df_with_xy[self.geocode] = original_geocode_values
-        return df_with_xy
+        return df_with_xy.dropna(subset=["x", "y"])
 
     def _geocode_naar_xy(self, input_df):
         """
@@ -149,10 +151,13 @@ class TransformerGeocodeToCoordinates:
         for feature in api_response_json.get("features", []):
             properties = feature.get("properties", {})
             if properties.get("foutmelding"):
-                raise ValueError(
-                    "ProRail geocoding API returned an error: "
-                    f"{properties['foutmelding']}"
+                logger.warning(
+                    "Skipping unprojectable geocode {} at kilometer {}: {}",
+                    properties.get("GEOCODE"),
+                    properties.get("KM_GEOCODE"),
+                    properties["foutmelding"],
                 )
+                continue
 
             geometry = feature.get("geometry")
             if not geometry or len(geometry.get("coordinates", [])) != 2:
