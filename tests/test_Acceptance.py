@@ -845,35 +845,19 @@ class Test:
         )
         pd.testing.assert_frame_equal(output, expected_output)
 
-    def test_acceptance_query_functionality(self, monkeypatch):
-        def mock_get_json(self, request_type, url, body=None):
-            if "returnCountOnly=True" in url:
-                return {"count": 1}
-            return {
-                "features": [
-                    {
-                        "properties": {
-                            "KADSLEUTEL": "ANM00G3774",
-                            "GEMEENTE": "Arnemuiden",
-                        },
-                        "geometry": None,
-                    }
-                ]
-            }
-
-        monkeypatch.setattr(
-            "openspoor.utils.safe_requests.SafeRequest.get_json",
-            mock_get_json,
+    def test_acceptance_query_functionality(self):
+        data = MapServicesQuery(
+            url="https://mapservices.prorail.nl/"
+            + "arcgis/rest/services/Kadastraal_005/MapServer/5"
         )
-        data = MapServicesQuery(url="https://example.test/MapServer/5")
         query_dict = {
-            "KADSLEUTEL": ["ANM00G3774", "ANM00G3775", "ANM00H483"],
-            "KADGEM": ["ANM00"],
+            "PERCEELSAANDUIDING": ["ANM00G3774", "ANM00G3775", "ANM00H483"],
+            "KADASTRALE_GEMEENTE": ["Arnemuiden"],
         }
 
         output = data._load_all_features_to_gdf(dict_query=query_dict)
 
-        assert (
-            output["KADSLEUTEL"][0]
-            in ["ANM00G3774", "ANM00G3775", "ANM00H483"]
-        ) & (output["GEMEENTE"][0] == "Arnemuiden")
+        assert set(output["PERCEELSAANDUIDING"]) == set(
+            query_dict["PERCEELSAANDUIDING"]
+        )
+        assert set(output["KADASTRALE_GEMEENTE"]) == {"Arnemuiden"}
